@@ -1,0 +1,1182 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="CueKeeper: a shared-memory communication prototype using synthetic demo data.">
+  <title>CueKeeper — ContextCon Prototype</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172033;
+      --muted: #5d687c;
+      --paper: #fffdf8;
+      --surface: #ffffff;
+      --line: #dfe5ef;
+      --blue: #2457d6;
+      --blue-dark: #173d9b;
+      --teal: #087f78;
+      --mint: #dff6ef;
+      --amber: #fff0c7;
+      --rose: #ffe4e6;
+      --violet: #eee8ff;
+      --shadow: 0 18px 45px rgba(31, 45, 78, .12);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 0%, rgba(91, 141, 239, .22), transparent 34rem),
+        radial-gradient(circle at 96% 12%, rgba(20, 184, 166, .18), transparent 30rem),
+        linear-gradient(180deg, #f7f9ff 0%, var(--paper) 52%, #f4fbf8 100%);
+      min-height: 100vh;
+    }
+
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible {
+      outline: 3px solid rgba(36, 87, 214, .35);
+      outline-offset: 3px;
+    }
+
+    .shell {
+      width: min(1180px, calc(100% - 28px));
+      margin: 0 auto;
+      padding: 28px 0 44px;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(260px, .65fr);
+      gap: 22px;
+      align-items: stretch;
+      margin-bottom: 22px;
+    }
+
+    .hero-copy, .privacy-card, .panel {
+      background: rgba(255,255,255,.9);
+      border: 1px solid rgba(203, 213, 230, .85);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .hero-copy { padding: clamp(24px, 5vw, 44px); }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      background: var(--mint);
+      color: #075e58;
+      font-size: .82rem;
+      font-weight: 800;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+    .eyebrow::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--teal);
+      box-shadow: 0 0 0 5px rgba(8,127,120,.14);
+    }
+
+    h1 {
+      margin: 16px 0 10px;
+      font-size: clamp(2.7rem, 8vw, 5.8rem);
+      line-height: .92;
+      letter-spacing: -.065em;
+    }
+    h1 span { color: var(--blue); }
+    .lede {
+      max-width: 700px;
+      margin: 0;
+      color: var(--muted);
+      font-size: clamp(1.02rem, 2.4vw, 1.28rem);
+      line-height: 1.55;
+    }
+    .hero-points {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin-top: 24px;
+    }
+    .hero-points span {
+      padding: 8px 11px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fbfcff;
+      font-size: .9rem;
+      font-weight: 700;
+    }
+
+    .privacy-card {
+      padding: 24px;
+      background: linear-gradient(160deg, #172033, #24406f);
+      color: white;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 22px;
+    }
+    .privacy-card h2 { margin: 0 0 10px; font-size: 1.35rem; }
+    .privacy-card p { margin: 0; color: #dbe7ff; line-height: 1.55; }
+    .synthetic {
+      padding: 14px;
+      border: 1px solid rgba(255,255,255,.22);
+      border-radius: 16px;
+      background: rgba(255,255,255,.09);
+      font-weight: 750;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(320px, .92fr) minmax(360px, 1.08fr);
+      gap: 22px;
+      align-items: start;
+    }
+    .panel { padding: clamp(20px, 4vw, 30px); }
+    .panel + .panel { margin-top: 22px; }
+    .panel h2 { margin: 0 0 8px; font-size: 1.45rem; letter-spacing: -.02em; }
+    .panel-intro { margin: 0 0 20px; color: var(--muted); line-height: 1.5; }
+
+    fieldset {
+      border: 0;
+      padding: 0;
+      margin: 0 0 24px;
+    }
+    legend {
+      margin-bottom: 11px;
+      font-weight: 850;
+    }
+    .step {
+      display: inline-grid;
+      place-items: center;
+      width: 25px;
+      height: 25px;
+      margin-right: 7px;
+      border-radius: 50%;
+      background: var(--blue);
+      color: white;
+      font-size: .82rem;
+      vertical-align: 2px;
+    }
+
+    .choice-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .choice-grid.cues { grid-template-columns: repeat(2, 1fr); }
+    .choice {
+      min-height: 64px;
+      padding: 13px 12px;
+      border: 2px solid var(--line);
+      border-radius: 17px;
+      background: white;
+      color: var(--ink);
+      text-align: left;
+      font-weight: 820;
+      transition: transform .16s ease, border-color .16s ease, background .16s ease, box-shadow .16s ease;
+    }
+    .choice small {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: .78rem;
+      font-weight: 650;
+      line-height: 1.3;
+    }
+    .choice:hover { transform: translateY(-1px); border-color: #aebfe0; }
+    .choice[aria-pressed="true"] {
+      border-color: var(--blue);
+      background: #edf3ff;
+      box-shadow: 0 9px 22px rgba(36,87,214,.14);
+    }
+    .cue-dot {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      margin-right: 8px;
+      border-radius: 50%;
+      background: var(--dot, var(--blue));
+      box-shadow: 0 0 0 5px color-mix(in srgb, var(--dot, var(--blue)) 14%, transparent);
+    }
+
+    .session-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+    }
+    .session-pill {
+      margin-right: auto;
+      padding: 8px 11px;
+      border-radius: 999px;
+      background: var(--violet);
+      color: #4c348f;
+      font-size: .88rem;
+      font-weight: 850;
+    }
+    .button {
+      border: 0;
+      border-radius: 999px;
+      padding: 11px 16px;
+      font-weight: 850;
+      transition: transform .16s ease, background .16s ease;
+    }
+    .button:hover { transform: translateY(-1px); }
+    .button.primary { background: var(--blue); color: white; }
+    .button.primary:hover { background: var(--blue-dark); }
+    .button.secondary { background: #edf1f8; color: var(--ink); }
+    .button.danger { background: var(--rose); color: #8f2436; }
+
+    .response-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      align-items: flex-start;
+    }
+    .agent-label {
+      color: var(--teal);
+      font-size: .82rem;
+      font-weight: 900;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+    }
+    .interpretation {
+      margin: 8px 0 0;
+      font-size: clamp(1.35rem, 4vw, 2rem);
+      line-height: 1.22;
+      letter-spacing: -.025em;
+    }
+    .confidence {
+      flex: 0 0 112px;
+      padding: 13px;
+      border-radius: 17px;
+      background: var(--mint);
+      text-align: center;
+    }
+    .confidence strong { display: block; font-size: 1.65rem; line-height: 1; }
+    .confidence span { color: #42615d; font-size: .78rem; font-weight: 800; }
+    .meter {
+      height: 8px;
+      margin-top: 10px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(8,127,120,.16);
+    }
+    .meter i {
+      display: block;
+      height: 100%;
+      width: 0;
+      border-radius: inherit;
+      background: var(--teal);
+      transition: width .35s ease;
+    }
+
+    .now-next {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1fr;
+      gap: 10px;
+      align-items: stretch;
+      margin: 24px 0 18px;
+    }
+    .sequence-card {
+      min-height: 132px;
+      padding: 17px;
+      border-radius: 19px;
+      border: 1px solid var(--line);
+      background: #fbfcff;
+    }
+    .sequence-card.now { background: var(--amber); border-color: #f0d48a; }
+    .sequence-card.next { background: #eaf1ff; border-color: #bdcefb; }
+    .sequence-card.later { background: var(--mint); border-color: #a9dfd2; }
+    .sequence-card span {
+      display: block;
+      margin-bottom: 9px;
+      color: var(--muted);
+      font-size: .78rem;
+      font-weight: 900;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .sequence-card strong { font-size: 1.18rem; line-height: 1.25; }
+    .arrow { align-self: center; color: #8a96aa; font-size: 1.35rem; font-weight: 900; }
+
+    .say-this {
+      padding: 17px 18px;
+      border-left: 5px solid var(--teal);
+      border-radius: 0 16px 16px 0;
+      background: #f2fbf8;
+      line-height: 1.55;
+    }
+    .say-this strong { display: block; margin-bottom: 4px; }
+
+    details {
+      margin-top: 20px;
+      border: 1px solid var(--line);
+      border-radius: 17px;
+      background: #fbfcff;
+    }
+    summary {
+      padding: 16px 18px;
+      cursor: pointer;
+      font-weight: 900;
+    }
+    .trace { padding: 0 18px 18px; color: #3f4a5f; line-height: 1.55; }
+    .trace h3 { margin: 18px 0 7px; color: var(--ink); font-size: 1rem; }
+    .trace ul, .trace ol { margin: 7px 0; padding-left: 22px; }
+    .trace li + li { margin-top: 6px; }
+    .unknown {
+      padding: 13px 14px;
+      border-radius: 13px;
+      background: #fff7df;
+      border: 1px solid #f0d48a;
+    }
+
+    .memory-list {
+      display: grid;
+      gap: 11px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .memory {
+      padding: 15px 16px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: white;
+    }
+    .memory p { margin: 8px 0 0; line-height: 1.5; }
+    .badges { display: flex; flex-wrap: wrap; gap: 7px; }
+    .badge {
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: #edf1f8;
+      color: #46536a;
+      font-size: .74rem;
+      font-weight: 900;
+      letter-spacing: .02em;
+    }
+    .badge.shared { background: var(--mint); color: #075e58; }
+    .badge.private { background: var(--violet); color: #4c348f; }
+    .empty {
+      padding: 18px;
+      border: 1px dashed #b9c4d6;
+      border-radius: 16px;
+      color: var(--muted);
+      background: #fbfcff;
+      line-height: 1.5;
+    }
+
+    .memory-form {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .field { display: grid; gap: 7px; }
+    .field.full { grid-column: 1 / -1; }
+    label { font-weight: 850; }
+    select, textarea {
+      width: 100%;
+      border: 1.5px solid #cbd5e6;
+      border-radius: 13px;
+      background: white;
+      color: var(--ink);
+      padding: 12px 13px;
+    }
+    textarea { min-height: 92px; resize: vertical; line-height: 1.45; }
+    .form-note { color: var(--muted); font-size: .9rem; line-height: 1.45; }
+    .status {
+      min-height: 24px;
+      margin: 14px 0 0;
+      color: #075e58;
+      font-weight: 800;
+      line-height: 1.45;
+    }
+
+    footer {
+      margin-top: 24px;
+      color: var(--muted);
+      text-align: center;
+      font-size: .92rem;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 900px) {
+      .hero, .layout { grid-template-columns: 1fr; }
+      .privacy-card { min-height: 220px; }
+    }
+
+    @media (max-width: 620px) {
+      .shell { width: min(100% - 18px, 1180px); padding-top: 14px; }
+      .choice-grid, .choice-grid.cues { grid-template-columns: 1fr 1fr; }
+      .choice-grid.agents { grid-template-columns: repeat(3, 1fr); }
+      .choice { min-height: 58px; padding: 11px 10px; }
+      .response-head { display: block; }
+      .confidence { margin-top: 16px; }
+      .now-next { grid-template-columns: 1fr; }
+      .sequence-card { min-height: auto; }
+      .arrow { transform: rotate(90deg); justify-self: center; }
+      .memory-form { grid-template-columns: 1fr; }
+      .session-pill { width: 100%; margin-right: 0; text-align: center; }
+      .session-row .button { flex: 1; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <section class="hero-copy" aria-labelledby="page-title">
+        <span class="eyebrow">ContextCon prototype</span>
+        <h1 id="page-title">Cue<span>Keeper</span></h1>
+        <p class="lede">A shared-memory agent for people who communicate through cues, routines, and context. Parent, Teacher, and Routine agents remember what they are allowed to share—and explain every suggestion.</p>
+        <div class="hero-points" aria-label="Prototype highlights">
+          <span>Cue-triggered recall</span>
+          <span>Private vs. shared memory</span>
+          <span>Visible decision traces</span>
+        </div>
+      </section>
+
+      <aside class="privacy-card" aria-labelledby="privacy-title">
+        <div>
+          <h2 id="privacy-title">Built around permission</h2>
+          <p>A memory can help the whole care circle, or stay private to the Parent or Teacher who saved it. Switching agents proves the boundary.</p>
+        </div>
+        <p class="synthetic">Synthetic demo only: Jay is fictional, and no real personal information is used.</p>
+      </aside>
+    </header>
+
+    <div class="layout">
+      <div>
+        <section class="panel" aria-labelledby="controls-title">
+          <h2 id="controls-title">Try a cue</h2>
+          <p class="panel-intro">Choose who is in this session, what is happening, and what Jay selects. CueKeeper searches only the memories that agent may use.</p>
+
+          <fieldset>
+            <legend><span class="step" aria-hidden="true">1</span>Agent in this session</legend>
+            <div class="choice-grid agents" id="agentChoices"></div>
+          </fieldset>
+
+          <fieldset>
+            <legend><span class="step" aria-hidden="true">2</span>Current context</legend>
+            <div class="choice-grid" id="contextChoices"></div>
+          </fieldset>
+
+          <fieldset>
+            <legend><span class="step" aria-hidden="true">3</span>Jay selects a cue</legend>
+            <div class="choice-grid cues" id="cueChoices"></div>
+          </fieldset>
+
+          <div class="session-row">
+            <span class="session-pill" id="sessionLabel">Session 1</span>
+            <button class="button secondary" id="resetSession" type="button">Reset session</button>
+            <button class="button danger" id="resetDemo" type="button">Reset demo</button>
+          </div>
+          <p class="form-note">Resetting the session clears the current cue and context, but saved memories remain available to the next agent.</p>
+        </section>
+
+        <section class="panel" aria-labelledby="add-memory-title">
+          <h2 id="add-memory-title">Teach CueKeeper</h2>
+          <p class="panel-intro">Add something one agent learned. Then switch agents to see whether it travels.</p>
+
+          <form class="memory-form" id="memoryForm">
+            <div class="field">
+              <label for="memoryAuthor">Saved by</label>
+              <select id="memoryAuthor" name="author">
+                <option value="Parent">Parent</option>
+                <option value="Teacher">Teacher</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="memoryVisibility">Visibility</label>
+              <select id="memoryVisibility" name="visibility">
+                <option value="shared">Shared with care circle</option>
+                <option value="private">Private to author</option>
+              </select>
+            </div>
+            <div class="field full">
+              <label for="memoryCue">Related cue</label>
+              <select id="memoryCue" name="cue"></select>
+            </div>
+            <div class="field full">
+              <label for="memoryText">Memory</label>
+              <textarea id="memoryText" name="text" maxlength="240" required placeholder="Example: A two-minute warning before leaving the pool helps Jay transition."></textarea>
+            </div>
+            <div class="field full">
+              <button class="button primary" type="submit">Save memory</button>
+              <p class="status" id="formStatus" role="status" aria-live="polite"></p>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <div>
+        <section class="panel" aria-labelledby="response-title">
+          <div class="response-head">
+            <div>
+              <div class="agent-label" id="responseAgent">Parent agent</div>
+              <h2 class="interpretation" id="response-title">Choose a context and cue.</h2>
+            </div>
+            <div class="confidence" aria-label="Interpretation confidence">
+              <strong id="confidenceValue">—</strong>
+              <span id="confidenceLabel">confidence</span>
+              <div class="meter" aria-hidden="true"><i id="confidenceMeter"></i></div>
+            </div>
+          </div>
+
+          <div id="responseBody" aria-live="polite"></div>
+        </section>
+
+        <section class="panel" aria-labelledby="memory-title">
+          <h2 id="memory-title">Memories this agent can use</h2>
+          <p class="panel-intro" id="memoryIntro">Shared memories travel across sessions. Private memories stay with their author.</p>
+          <ul class="memory-list" id="memoryList"></ul>
+        </section>
+      </div>
+    </div>
+
+    <footer>
+      Meko context layer: memories are stored in the CueKeeper datapack when served by server.mjs.
+    </footer>
+  </main>
+
+  <script>
+    'use strict';
+
+    const AGENTS = [
+      { id: 'Parent', label: 'Parent', detail: 'Home knowledge' },
+      { id: 'Teacher', label: 'Teacher', detail: 'School knowledge' },
+      { id: 'Routine', label: 'Routine', detail: 'Shared sequence' }
+    ];
+
+    const CONTEXTS = [
+      { id: 'breakfast', label: 'Breakfast at home', detail: 'Before school' },
+      { id: 'assembly', label: 'Assembly at school', detail: 'Loud group setting' },
+      { id: 'after-school', label: 'After school', detail: 'Home transition' }
+    ];
+
+    const CUES = [
+      { id: 'swimming', label: 'Swimming', detail: 'Preferred activity', color: '#2457d6' },
+      { id: 'headphones', label: 'Headphones', detail: 'Sound support', color: '#087f78' },
+      { id: 'stomach', label: 'Stomach', detail: 'Body check-in', color: '#d97706' },
+      { id: 'tablet', label: 'Tablet', detail: 'Preferred device', color: '#7c3aed' },
+      { id: 'quiet-room', label: 'Quiet room', detail: 'Calm space', color: '#db2777' }
+    ];
+
+    function createSeedMemories() {
+      return [
+        {
+          id: 'seed-swimming-shared',
+          author: 'Parent',
+          visibility: 'shared',
+          cues: ['swimming'],
+          contexts: ['breakfast', 'assembly', 'after-school'],
+          text: 'Swimming is a favorite activity. A visual Now / Next board helps when swimming is wanted but cannot happen right away.'
+        },
+        {
+          id: 'seed-swimming-private',
+          author: 'Parent',
+          visibility: 'private',
+          cues: ['swimming'],
+          contexts: ['breakfast', 'assembly', 'after-school'],
+          text: 'Jay often selects swimming when excited about the day, even when swimming is not scheduled.'
+        },
+        {
+          id: 'seed-headphones-shared',
+          author: 'Teacher',
+          visibility: 'shared',
+          cues: ['headphones', 'quiet-room'],
+          contexts: ['assembly'],
+          text: 'Headphones helped Jay remain in assembly and return to class with the group.'
+        },
+        {
+          id: 'seed-headphones-private',
+          author: 'Teacher',
+          visibility: 'private',
+          cues: ['headphones'],
+          contexts: ['assembly'],
+          text: 'During the last assembly, Jay kept headphones on for about twelve minutes before asking for a break.'
+        },
+        {
+          id: 'seed-tablet-shared',
+          author: 'Routine',
+          visibility: 'shared',
+          cues: ['tablet'],
+          contexts: ['after-school'],
+          text: 'The after-school routine is snack first, then tablet choice.'
+        },
+        {
+          id: 'seed-stomach-shared',
+          author: 'Parent',
+          visibility: 'shared',
+          cues: ['stomach'],
+          contexts: ['breakfast', 'assembly', 'after-school'],
+          text: 'When Jay selects Stomach, pause, offer water, and check in with a trusted adult. Do not assume a cause.'
+        },
+        {
+          id: 'seed-quiet-shared',
+          author: 'Teacher',
+          visibility: 'shared',
+          cues: ['quiet-room', 'headphones'],
+          contexts: ['assembly'],
+          text: 'A short quiet-room break can help Jay reset before returning to a group activity.'
+        },
+        {
+          id: 'seed-quiet-private',
+          author: 'Parent',
+          visibility: 'private',
+          cues: ['quiet-room'],
+          contexts: ['after-school'],
+          text: 'After a busy day, Jay sometimes needs quiet time before talking about school.'
+        },
+        {
+          id: 'seed-breakfast-shared',
+          author: 'Routine',
+          visibility: 'shared',
+          cues: ['swimming', 'tablet', 'headphones'],
+          contexts: ['breakfast'],
+          text: 'The morning sequence is breakfast, shoes, backpack, then school bus.'
+        }
+      ];
+    }
+
+    /*
+      Memory-store interface used by the prototype:
+        list()                 -> all memories in the local demo
+        add(memory)            -> saved memory
+        visibleTo(agentId)     -> memories that agent is allowed to use
+        reset()                -> restore synthetic seed data
+
+      MekoMemoryStore implements these operations through server.mjs,
+      which keeps the Meko token on the server and writes to the
+      CueKeeper datapack. LocalMemoryStore remains an offline fallback.
+    */
+    class LocalMemoryStore {
+      constructor(seedFactory = createSeedMemories) {
+        this.mode = 'local';
+        this.seedFactory = seedFactory;
+        this.memories = seedFactory();
+        this.nextId = 1;
+      }
+
+      list() {
+        return [...this.memories];
+      }
+
+      add(memory) {
+        const saved = {
+          id: 'memory-' + this.nextId++,
+          author: memory.author,
+          visibility: memory.visibility,
+          cues: [...memory.cues],
+          contexts: [...memory.contexts],
+          text: memory.text.trim()
+        };
+        this.memories.unshift(saved);
+        return saved;
+      }
+
+      visibleTo(agentId) {
+        return this.memories.filter(memory =>
+          memory.visibility === 'shared' || memory.author === agentId
+        );
+      }
+
+      reset() {
+        this.memories = this.seedFactory();
+        this.nextId = 1;
+      }
+    }
+
+
+    class MekoMemoryStore {
+      constructor(memories = []) {
+        this.mode = 'meko';
+        this.memories = memories;
+      }
+
+      static async connect() {
+        const response = await fetch('/api/memories');
+        if (!response.ok) throw new Error('Meko memory service unavailable');
+        const body = await response.json();
+        const store = new MekoMemoryStore(body.memories || []);
+        if (!store.memories.length) {
+          for (const memory of createSeedMemories()) {
+            await store.add(memory);
+          }
+        }
+        return store;
+      }
+
+      list() {
+        return [...this.memories];
+      }
+
+      async add(memory) {
+        const response = await fetch('/api/memories', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(memory)
+        });
+        if (!response.ok) throw new Error('Could not save memory to Meko');
+        const body = await response.json();
+        const saved = body.memory;
+        this.memories = [saved, ...this.memories.filter(item => item.id !== saved.id)];
+        return saved;
+      }
+
+      visibleTo(agentId) {
+        return this.memories.filter(memory =>
+          memory.visibility === 'shared' || memory.author === agentId
+        );
+      }
+
+      async reset() {
+        const response = await fetch('/api/memories');
+        if (!response.ok) throw new Error('Could not reload memories from Meko');
+        const body = await response.json();
+        this.memories = body.memories || [];
+      }
+    }
+
+    function labelFor(items, id) {
+      const item = items.find(entry => entry.id === id);
+      return item ? item.label : id;
+    }
+
+    function relevantMemories(store, agentId, cueId, contextId) {
+      return store.visibleTo(agentId)
+        .map(memory => {
+          let score = 0;
+          if (memory.cues.includes(cueId)) score += 4;
+          if (memory.contexts.includes(contextId)) score += 2;
+          if (memory.cues.includes(cueId) && memory.contexts.includes(contextId)) score += 2;
+          return { memory, score };
+        })
+        .filter(entry => entry.score >= 4)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 4)
+        .map(entry => entry.memory);
+    }
+
+    function responseFor(cueId, contextId) {
+      const responses = {
+        swimming: {
+          breakfast: {
+            interpretation: 'Jay is asking for swimming, but breakfast and the school routine come first.',
+            now: 'Breakfast',
+            next: 'Shoes, backpack, school bus',
+            later: 'Swimming choice',
+            say: 'I hear you. You want swimming. Now breakfast. Next school bus. Swimming can be a later choice.'
+          },
+          assembly: {
+            interpretation: 'Jay is expressing a strong preference for swimming during assembly.',
+            now: 'Assembly support',
+            next: 'Classroom',
+            later: 'Swimming choice',
+            say: 'You want swimming. Now assembly. Next classroom. We can check swimming later.'
+          },
+          'after-school': {
+            interpretation: 'Jay wants swimming after school and may be ready to plan it.',
+            now: 'Snack and check the plan',
+            next: 'Get ready for swimming',
+            later: 'Swimming',
+            say: 'You want swimming. First snack and check the plan. Next get ready.'
+          }
+        },
+        headphones: {
+          breakfast: {
+            interpretation: 'Jay may want sound reduced before the school day begins.',
+            now: 'Headphones',
+            next: 'Breakfast',
+            later: 'School bus',
+            say: 'Headphones now. Then breakfast. Next school bus.'
+          },
+          assembly: {
+            interpretation: 'Jay is asking for headphones, likely to make assembly sound easier to handle.',
+            now: 'Headphones on',
+            next: 'Assembly',
+            later: 'Classroom',
+            say: 'Headphones now. Stay with assembly if you can. Next classroom.'
+          },
+          'after-school': {
+            interpretation: 'Jay may need a quieter transition after school.',
+            now: 'Headphones',
+            next: 'Snack',
+            later: 'Free choice',
+            say: 'Headphones now. Next snack. Then free choice.'
+          }
+        },
+        stomach: {
+          breakfast: {
+            interpretation: 'Jay is reporting a stomach feeling that needs a calm adult check-in.',
+            now: 'Pause and check in',
+            next: 'Water and trusted adult',
+            later: 'Decide about school routine',
+            say: 'Your stomach feels bad. Let us pause, get water, and check in together.'
+          },
+          assembly: {
+            interpretation: 'Jay is reporting a stomach feeling during assembly and needs support.',
+            now: 'Leave with a trusted adult',
+            next: 'Water and check in',
+            later: 'Return or rest',
+            say: 'Your stomach feels bad. We can step out, get water, and check in.'
+          },
+          'after-school': {
+            interpretation: 'Jay is reporting a stomach feeling after school.',
+            now: 'Sit down and check in',
+            next: 'Water and trusted adult',
+            later: 'Rest or snack',
+            say: 'Your stomach feels bad. Sit down, get water, and check in together.'
+          }
+        },
+        tablet: {
+          breakfast: {
+            interpretation: 'Jay wants the tablet, but the morning routine comes first.',
+            now: 'Breakfast',
+            next: 'Shoes, backpack, school bus',
+            later: 'Tablet after school',
+            say: 'You want tablet. Now breakfast. Next school bus. Tablet after school.'
+          },
+          assembly: {
+            interpretation: 'Jay is asking for the tablet during assembly.',
+            now: 'Assembly support',
+            next: 'Classroom',
+            later: 'Tablet choice',
+            say: 'You want tablet. Now assembly. Next classroom. Tablet can be a later choice.'
+          },
+          'after-school': {
+            interpretation: 'Jay wants the tablet and is following the usual after-school preference.',
+            now: 'Snack',
+            next: 'Tablet',
+            later: 'Free choice',
+            say: 'First snack. Next tablet.'
+          }
+        },
+        'quiet-room': {
+          breakfast: {
+            interpretation: 'Jay may need a calm start before leaving home.',
+            now: 'Quiet space',
+            next: 'Breakfast',
+            later: 'School bus',
+            say: 'Quiet space now. Next breakfast. Then school bus.'
+          },
+          assembly: {
+            interpretation: 'Jay is asking for a quieter place during assembly.',
+            now: 'Quiet room break',
+            next: 'Check if ready',
+            later: 'Return to group',
+            say: 'Quiet room now. We will check when you are ready to return.'
+          },
+          'after-school': {
+            interpretation: 'Jay may need quiet time to reset after school.',
+            now: 'Quiet space',
+            next: 'Snack',
+            later: 'Free choice',
+            say: 'Quiet space now. Next snack. Then free choice.'
+          }
+        }
+      };
+
+      return responses[cueId][contextId];
+    }
+
+    function unknownFor(cueId) {
+      const unknowns = {
+        swimming: 'CueKeeper does not know whether Jay means swimming right now, later today, or simply wants the preference acknowledged.',
+        headphones: 'CueKeeper does not know which sound is bothering Jay or how long headphones will be needed.',
+        stomach: 'CueKeeper does not know the cause or severity. A trusted adult needs to check in directly.',
+        tablet: 'CueKeeper does not know which app, video, or activity Jay wants on the tablet.',
+        'quiet-room': 'CueKeeper does not know how long Jay needs in the quiet space or when returning will feel possible.'
+      };
+      return unknowns[cueId];
+    }
+
+    function interpretCue(store, agentId, cueId, contextId) {
+      const memories = relevantMemories(store, agentId, cueId, contextId);
+      const response = responseFor(cueId, contextId);
+      let confidence = 56 + Math.min(30, memories.length * 8);
+      if (memories.some(memory => memory.visibility === 'private')) confidence += 4;
+      if (cueId === 'stomach') confidence = Math.min(confidence, 74);
+      confidence = Math.min(confidence, 94);
+
+      return {
+        agentId,
+        cueId,
+        contextId,
+        cueLabel: labelFor(CUES, cueId),
+        contextLabel: labelFor(CONTEXTS, contextId),
+        memories,
+        confidence,
+        unknown: unknownFor(cueId),
+        ...response
+      };
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    if (typeof document !== 'undefined') {
+      let store = new LocalMemoryStore();
+      const state = {
+        agentId: 'Parent',
+        contextId: 'breakfast',
+        cueId: 'swimming',
+        session: 1
+      };
+
+      const agentChoices = document.querySelector('#agentChoices');
+      const contextChoices = document.querySelector('#contextChoices');
+      const cueChoices = document.querySelector('#cueChoices');
+      const memoryCue = document.querySelector('#memoryCue');
+      const memoryList = document.querySelector('#memoryList');
+      const responseBody = document.querySelector('#responseBody');
+      const responseTitle = document.querySelector('#response-title');
+      const responseAgent = document.querySelector('#responseAgent');
+      const confidenceValue = document.querySelector('#confidenceValue');
+      const confidenceLabel = document.querySelector('#confidenceLabel');
+      const confidenceMeter = document.querySelector('#confidenceMeter');
+      const sessionLabel = document.querySelector('#sessionLabel');
+      const formStatus = document.querySelector('#formStatus');
+
+      function choiceButton(item, selectedId, onSelect, options = {}) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'choice';
+        button.setAttribute('aria-pressed', String(item.id === selectedId));
+        button.setAttribute('aria-label', item.label + (item.detail ? ', ' + item.detail : ''));
+        if (options.dot) {
+          const dot = document.createElement('span');
+          dot.className = 'cue-dot';
+          dot.style.setProperty('--dot', item.color);
+          dot.setAttribute('aria-hidden', 'true');
+          button.append(dot);
+        }
+        button.append(document.createTextNode(item.label));
+        if (item.detail) {
+          const detail = document.createElement('small');
+          detail.textContent = item.detail;
+          button.append(detail);
+        }
+        button.addEventListener('click', () => onSelect(item.id));
+        return button;
+      }
+
+      function renderChoices() {
+        agentChoices.replaceChildren(...AGENTS.map(agent =>
+          choiceButton(agent, state.agentId, id => {
+            state.agentId = id;
+            formStatus.textContent = id + ' agent is now active. Memory visibility has been rechecked.';
+            render();
+          })
+        ));
+
+        contextChoices.replaceChildren(...CONTEXTS.map(context =>
+          choiceButton(context, state.contextId, id => {
+            state.contextId = id;
+            render();
+          })
+        ));
+
+        cueChoices.replaceChildren(...CUES.map(cue =>
+          choiceButton(cue, state.cueId, id => {
+            state.cueId = id;
+            render();
+          }, { dot: true })
+        ));
+
+        sessionLabel.textContent = 'Session ' + state.session + ' · ' + state.agentId + ' agent';
+      }
+
+      function renderResponse() {
+        responseAgent.textContent = state.agentId + ' agent · Session ' + state.session;
+
+        if (!state.contextId || !state.cueId) {
+          responseTitle.textContent = 'New session started. Choose a context and cue.';
+          confidenceValue.textContent = '—';
+          confidenceLabel.textContent = 'confidence';
+          confidenceMeter.style.width = '0%';
+          responseBody.innerHTML = '<div class="empty">The previous session ended, but saved memories are still here. Choose a context and cue to prove that the next agent can remember what it is allowed to use.</div>';
+          return;
+        }
+
+        const result = interpretCue(store, state.agentId, state.cueId, state.contextId);
+        responseTitle.textContent = result.interpretation;
+        confidenceValue.textContent = result.confidence + '%';
+        confidenceLabel.textContent = result.confidence >= 82 ? 'strong match' : result.confidence >= 70 ? 'useful match' : 'limited match';
+        confidenceMeter.style.width = result.confidence + '%';
+
+        const memoryItems = result.memories.length
+          ? result.memories.map(memory =>
+              '<li><strong>' + escapeHtml(memory.author) + ' · ' + escapeHtml(memory.visibility) + ':</strong> ' +
+              escapeHtml(memory.text) + '</li>'
+            ).join('')
+          : '<li>No relevant memory was available to this agent.</li>';
+
+        responseBody.innerHTML =
+          '<div class="now-next" aria-label="Visual sequence">' +
+            '<div class="sequence-card now"><span>Now</span><strong>' + escapeHtml(result.now) + '</strong></div>' +
+            '<div class="arrow" aria-hidden="true">→</div>' +
+            '<div class="sequence-card next"><span>Next</span><strong>' + escapeHtml(result.next) + '</strong></div>' +
+            '<div class="arrow" aria-hidden="true">→</div>' +
+            '<div class="sequence-card later"><span>Later</span><strong>' + escapeHtml(result.later) + '</strong></div>' +
+          '</div>' +
+          '<div class="say-this"><strong>Say or show this</strong>' + escapeHtml(result.say) + '</div>' +
+          '<details open>' +
+            '<summary>Decision trace: why CueKeeper suggested this</summary>' +
+            '<div class="trace">' +
+              '<h3>What happened</h3>' +
+              '<ol>' +
+                '<li>Jay selected <strong>' + escapeHtml(result.cueLabel) + '</strong> during <strong>' + escapeHtml(result.contextLabel) + '</strong>.</li>' +
+                '<li>The ' + escapeHtml(state.agentId) + ' agent searched memories it is allowed to use.</li>' +
+                '<li>Shared memories were included. Private memories were included only when this agent was their author.</li>' +
+                '<li>The strongest matching memories shaped the Now / Next response.</li>' +
+              '</ol>' +
+              '<h3>Memories used</h3>' +
+              '<ul>' + memoryItems + '</ul>' +
+              '<h3>Still unknown</h3>' +
+              '<p class="unknown">' + escapeHtml(result.unknown) + '</p>' +
+            '</div>' +
+          '</details>';
+      }
+
+      function renderMemories() {
+        const visible = store.visibleTo(state.agentId);
+        document.querySelector('#memoryIntro').textContent =
+          'Showing ' + visible.length + ' memories available to the ' + state.agentId +
+          ' agent. Private memories from other roles are hidden.';
+
+        if (!visible.length) {
+          memoryList.innerHTML = '<li class="empty">No memories are available to this agent yet.</li>';
+          return;
+        }
+
+        memoryList.replaceChildren(...visible.map(memory => {
+          const item = document.createElement('li');
+          item.className = 'memory';
+
+          const badges = document.createElement('div');
+          badges.className = 'badges';
+          [memory.author, memory.visibility, ...memory.cues.map(cue => labelFor(CUES, cue))].forEach((text, index) => {
+            const badge = document.createElement('span');
+            badge.className = 'badge' + (index === 1 ? ' ' + memory.visibility : '');
+            badge.textContent = text;
+            badges.append(badge);
+          });
+
+          const text = document.createElement('p');
+          text.textContent = memory.text;
+          item.append(badges, text);
+          return item;
+        }));
+      }
+
+      function render() {
+        renderChoices();
+        renderResponse();
+        renderMemories();
+      }
+
+      memoryCue.replaceChildren(...CUES.map(cue => {
+        const option = document.createElement('option');
+        option.value = cue.id;
+        option.textContent = cue.label;
+        return option;
+      }));
+
+      document.querySelector('#resetSession').addEventListener('click', () => {
+        state.session += 1;
+        state.contextId = null;
+        state.cueId = null;
+        formStatus.textContent = 'Session reset. Saved memories were kept.';
+        render();
+      });
+
+      document.querySelector('#resetDemo').addEventListener('click', async () => {
+        await store.reset();
+        state.agentId = 'Parent';
+        state.contextId = 'breakfast';
+        state.cueId = 'swimming';
+        state.session = 1;
+        formStatus.textContent = store.mode === 'meko' ? 'Reloaded memories from the Meko CueKeeper datapack.' : 'Demo reset to the original synthetic memories.';
+        render();
+      });
+
+      document.querySelector('#memoryForm').addEventListener('submit', async event => {
+        event.preventDefault();
+        const author = document.querySelector('#memoryAuthor').value;
+        const visibility = document.querySelector('#memoryVisibility').value;
+        const cueId = memoryCue.value;
+        const text = document.querySelector('#memoryText').value.trim();
+
+        if (!text) {
+          formStatus.textContent = 'Write a memory before saving.';
+          return;
+        }
+
+        await store.add({
+          author,
+          visibility,
+          cues: [cueId],
+          contexts: ['breakfast', 'assembly', 'after-school'],
+          text
+        });
+
+        document.querySelector('#memoryText').value = '';
+        if (visibility === 'shared') {
+          formStatus.textContent = 'Shared memory saved. Switch agents and it will still be there.';
+        } else if (author === state.agentId) {
+          formStatus.textContent = 'Private memory saved for the ' + author + ' agent.';
+        } else {
+          formStatus.textContent = 'Private memory saved for the ' + author + ' agent. It is hidden from the current ' + state.agentId + ' session.';
+        }
+        render();
+      });
+
+      (async () => {
+        try {
+          store = await MekoMemoryStore.connect();
+          formStatus.textContent = 'Connected to Meko datapack: CueKeeper.';
+        } catch {
+          formStatus.textContent = 'Meko service unavailable; using the local synthetic fallback.';
+        }
+        render();
+      })();
+    }
+
+    if (typeof module !== 'undefined' && module.exports) {
+      module.exports = {
+        AGENTS,
+        CONTEXTS,
+        CUES,
+        LocalMemoryStore,
+        MekoMemoryStore,
+        createSeedMemories,
+        relevantMemories,
+        interpretCue
+      };
+    }
+  </script>
+</body>
+</html>
