@@ -14,15 +14,15 @@ All demo data is synthetic. No real personal information is included.
 
 ## Run with Meko
 
-1. Install and start Meko locally.
-2. Create the datapack once: `meko-cli create_datapack CueKeeper`
-3. Start CueKeeper: `node server.mjs`
-4. Open `http://127.0.0.1:4173`.
+1. Install and start Meko locally, then link it to Meko Cloud.
+2. Create the cloud datapack once: `meko-cli create_datapack 'CueKeeper Cloud'`
+3. Set `MEKO_DATAPACK_ID` to that datapack's ID.
+4. Start CueKeeper: `node server.mjs`
+5. Open `http://127.0.0.1:4173`.
 
-`server.mjs` keeps the Meko token on the server, reads and writes the
-`CueKeeper` datapack through Meko's REST API, and seeds the nine synthetic
-demo memories on first use. Opening `index.html` directly still works as an
-offline fallback with local synthetic memories.
+`server.mjs` keeps the Meko token on the server and reads and writes the
+`CueKeeper Cloud` datapack through Meko's REST API. Opening `index.html`
+directly still works as an offline fallback with local synthetic memories.
 
 Try this flow:
 
@@ -45,10 +45,10 @@ reset()
 ```
 
 `MekoMemoryStore` implements that interface through `server.mjs` and the
-Meko `CueKeeper` datapack. `LocalMemoryStore` remains an offline fallback.
-The Meko connection was verified on Dec 8, 2026: all nine synthetic seed
-memories were written to and read back from Meko, with Parent-private memory
-hidden from the Teacher view.
+Meko Cloud `CueKeeper Cloud` datapack. `LocalMemoryStore` remains an offline
+fallback. The Meko Cloud connection was verified on Dec 8, 2026: all nine
+synthetic seed memories were copied to the cloud datapack and read back, with
+Parent-private memory hidden from the Teacher view.
 
 ## Design principles
 

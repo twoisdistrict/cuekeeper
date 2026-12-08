@@ -16,7 +16,7 @@ CueKeeper is a shared-memory agent for a care circle. Parent, Teacher, and Routi
 
 The prototype demonstrates cue-triggered recall, governed sharing across agents, private-memory boundaries, learning that persists after a session reset, and decision traces that explain each suggestion. All demo data is synthetic; no real personal information is included.
 
-The current build connects to the Meko Cloud `CueKeeper Cloud` datapack through a small Node server that keeps the Meko token server-side. Final submission still requires a public repository, a demo video, and the presentation file.
+The current build connects to the Meko Cloud `CueKeeper Cloud` datapack through a small Node server that keeps the Meko token server-side. Public repository: https://github.com/twoisdistrict/cuekeeper. Final submission still requires a demo video and the presentation file.
 
 ## Instructions to run
 
@@ -42,7 +42,7 @@ Suggested demo flow:
 - [x] Local prototype
 - [x] Source-code archive prepared
 - [x] Meko integration connected and verified
-- [ ] Public GitHub repository URL
+- [x] Public GitHub repository URL: https://github.com/twoisdistrict/cuekeeper
 - [ ] Demo video URL, 3–4 minutes maximum
 - [ ] Presentation file covering problem, solution, architecture, memory model, and impact
 - [ ] Final HackerEarth submission
